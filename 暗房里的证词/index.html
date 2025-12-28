@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>暗房里的证词 - 完整版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+
+        :root {
+            --yanhuo-bg: #0f1416;
+            --yanhuo-red: #a83232;
+            --yanhuo-text: #e2e2e2;
+            --paper-color: #f0e6d2;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: #000;
+            color: var(--yanhuo-text);
+            font-family: 'Noto Serif SC', serif;
+            overflow: hidden; user-select: none;
+        }
+
+        /* ==================== 公共特效与基础 ==================== */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+            background-size: 100% 4px; pointer-events: none; z-index: 50; opacity: 0.6;
+        }
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.8) 100%);
+            pointer-events: none; z-index: 49;
+        }
+        .noise {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 48; opacity: 0.05;
+            background-image: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+        }
+
+        /* --- 场景控制 --- */
+        #game-container {
+            position: relative; width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            transition: filter 1s ease;
+        }
+        .scene {
+            position: absolute; width: 100%; height: 100%;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 1s;
+        }
+        .scene.active { display: flex; opacity: 1; z-index: 10; animation: fadeIn 1s forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ==================== 序章样式 ==================== */
+        .dialogue-wrapper {
+            position: absolute; bottom: 5%; left: 10%; width: 80%;
+            z-index: 90; display: none;
+        }
+        .character-portrait {
+            position: absolute; bottom: 100%; left: 0;
+            width: 220px; height: 320px;
+            z-index: 10; 
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+            transition: opacity 0.5s ease-out, transform 0.5s; 
+            opacity: 0; transform: translateY(20px);
+            pointer-events: none;
+        }
+        .character-portrait.show { opacity: 1; transform: translateY(0); }
+        .character-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: bottom left; }
+
+        .dialogue-box {
+            position: relative;
+            background: rgba(15, 20, 22, 0.95);
+            border: 2px solid var(--yanhuo-text);
+            padding: 24px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            min-height: 150px;
+            z-index: 20; cursor: pointer;
+        }
+        .dialogue-name {
+            position: absolute; top: -20px; left: 20px;
+            background: var(--yanhuo-red); color: white;
+            padding: 5px 15px; font-weight: bold; font-size: 1.2rem;
+            border: 1px solid white; z-index: 30;
+        }
+        .dialogue-text { font-size: 1.2rem; line-height: 1.6; color: #ddd; }
+        .cursor-blink::after {
+            content: '▼'; animation: blink 1s infinite; margin-left: 5px; color: var(--yanhuo-red);
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .biscuit-box {
+            width: 350px; height: 250px;
+            background: #5c4033; border: 4px solid #3e2723;
+            position: relative; box-shadow: 10px 10px 30px rgba(0,0,0,0.7);
+            cursor: pointer; transition: transform 0.2s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .biscuit-box:hover { transform: scale(1.02); }
+        
+        .seal-image {
+            position: absolute; width: 300px; 
+            height: auto; min-height: 80px; 
+            transform: rotate(-15deg); 
+            z-index: 20; 
+            cursor: pointer;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+        }
+
+        .photo-on-desk {
+            position: absolute; top: 40%; left: 60%;
+            width: 160px; height: 120px;
+            background: transparent; 
+            transform: rotate(8deg); z-index: 90; display: none; 
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .photo-on-desk:hover { transform: scale(1.1) rotate(5deg); }
+        .photo-on-desk img { 
+            width: 100%; height: 100%; object-fit: contain;
+            filter: grayscale(100%) contrast(1.1) brightness(0.9) drop-shadow(2px 2px 5px rgba(0,0,0,0.8));
+        }
+        .photo-active { animation: pulse-red 2s infinite; filter: drop-shadow(0 0 5px var(--yanhuo-red)); }
+        
+        /* 拼图与碎片 */
+        .scattered-fragments {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 15;
+            display: none; opacity: 0; transition: opacity 1s;
+        }
+        .scattered-fragments.show { display: block; opacity: 1; }
+        .fragment-item {
+            position: absolute; width: 60px; height: 80px;
+            background: transparent; border: none;
+            background-image: url('assets/photo_complete.jpg'); 
+            background-size: 200%; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.8));
+        }
+        .frag-shape-1 { clip-path: polygon(10% 0%, 100% 0%, 90% 100%, 0% 90%); }
+        .frag-shape-2 { clip-path: polygon(0% 10%, 90% 0%, 100% 90%, 10% 100%); }
+        .frag-shape-3 { clip-path: polygon(15% 0%, 100% 15%, 85% 100%, 0% 85%); }
+        .frag-shape-4 { clip-path: polygon(0% 0%, 85% 15%, 100% 100%, 15% 100%); }
+
+        #puzzle-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 60; display: none;
+            transition: opacity 0.5s;
+        }
+        #puzzle-container.active { display: block; animation: fadeIn 0.5s forwards; }
+
+        .puzzle-piece {
+            position: absolute; width: 200px; height: 150px;
+            background-image: url('assets/photo_complete.jpg');
+            background-size: 400px 300px; cursor: grab;
+            filter: drop-shadow(0 0 5px rgba(0,0,0,0.8)); transition: transform 0.1s; z-index: 70;
+        }
+        .piece-1 { background-position: 0 0; clip-path: polygon(0% 0%, 100% 0%, 85% 100%, 0% 85%); }
+        .piece-2 { background-position: -200px 0; clip-path: polygon(15% 0%, 100% 0%, 100% 100%, 0% 85%); }
+        .piece-3 { background-position: 0 -150px; clip-path: polygon(0% 15%, 85% 0%, 100% 100%, 0% 100%); }
+        .piece-4 { background-position: -200px -150px; clip-path: polygon(0% 0%, 100% 15%, 100% 100%, 15% 100%); }
+
+        .photo-frame {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 400px; height: 300px; border: 2px dashed #444;
+            background: rgba(255,255,255,0.02); perspective: 1000px; z-index: 65;
+        }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%;
+            text-align: center; transition: transform 0.8s; transform-style: preserve-3d;
+        }
+        .flip-card-inner.flipped { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+        }
+        .flip-card-front { opacity: 0; transition: opacity 1s; } 
+        .flip-card-front.visible { opacity: 1; }
+        .flip-card-back { transform: rotateY(180deg); display: flex; justify-content: center; align-items: center; }
+        
+        .close-btn {
+            position: absolute; bottom: 10%; left: 50%; transform: translateX(-50%);
+            padding: 10px 30px; background: transparent; border: 1px solid var(--yanhuo-text); 
+            color: var(--yanhuo-text); cursor: pointer; display: none; z-index: 85;
+            transition: all 0.3s;
+        }
+        .close-btn:hover { background: var(--yanhuo-red); border-color: var(--yanhuo-red); }
+
+        /* 历史剧场 */
+        .historical-bg {
+            position: absolute; width: 100%; height: 100%; object-fit: cover;
+            filter: sepia(0.8) contrast(1.1) brightness(0.6) blur(2px);
+            transition: transform 10s linear; transform: scale(1.0);
+        }
+        
+        #flashback-effect {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff; opacity: 0; pointer-events: none; z-index: 100; transition: opacity 2s;
+        }
+
+        /* ==================== 第一章样式 ==================== */
+        
+        /* --- 全局提示 (Chapter 1) --- */
+        .global-hint {
+            position: fixed; top: 20px; right: 20px; z-index: 9999;
+            background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px; border-radius: 4px; color: #aaa; font-size: 0.9rem;
+            display: none; pointer-events: none;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .global-hint.active { display: block; animation: fadeIn 0.5s; }
+        .key-icon {
+            display: inline-block; padding: 2px 6px; border: 1px solid #888;
+            border-radius: 4px; margin: 0 4px; font-family: monospace; color: #fff;
+        }
+
+        /* --- C1 阶段1：门缝窥视 --- */
+        #scene-peep { background: #000; }
+        
+        .bg-hall {
+            position: absolute; top: 0; left: -10%; width: 120%; height: 100%;
+            object-fit: cover; filter: brightness(0.6) sepia(0.4);
+            transform: scale(1.1); 
+            transition: transform 0.1s linear;
+        }
+
+        .door-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10; pointer-events: none;
+            display: flex;
+        }
+        .door-panel {
+            width: 45%; height: 100%;
+            object-fit: cover;
+            box-shadow: 0 0 20px rgba(0,0,0,0.9);
+        }
+        .door-panel.right { margin-left: auto; }
+
+        .focus-point {
+            position: absolute; width: 150px; height: 150px; 
+            border: 2px dashed rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%; display: none; 
+            cursor: pointer; z-index: 40;
+        }
+        #cursor-hint {
+            position: absolute; pointer-events: none; 
+            z-index: 9999;
+            color: rgba(255, 255, 255, 0.9); font-size: 14px;
+            text-shadow: 1px 1px 2px black; display: none;
+            transform: translate(25px, 25px);
+        }
+
+        /* --- C1 阶段2：颤抖快门 --- */
+        #scene-camera { background: #111; cursor: default; } 
+        .viewfinder {
+            position: relative; width: 800px; height: 600px;
+            overflow: hidden; border: 20px solid #222; border-radius: 5px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+        .camera-view {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: blur(8px) grayscale(0.5);
+            transform: scale(1.1);
+            animation: hand-shake 0.15s infinite ease-in-out alternate; 
+        }
+        .camera-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://placehold.co/800x600/transparent/FFF?text=+'); 
+            background-size: 100% 100%; opacity: 0.3; pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .c1-vignette { /* Renamed to avoid conflict */
+            position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%);
+            z-index: 5;
+        }
+
+        .crosshair {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 60px; height: 60px; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%;
+            transition: all 0.2s; z-index: 6;
+        }
+        .crosshair.focused { border-color: #0f0; border-width: 4px; transform: translate(-50%, -50%) scale(0.8); }
+
+        @keyframes hand-shake {
+            0% { transform: translate(1px, 1px) rotate(0deg) scale(1.1); }
+            100% { transform: translate(-1px, -1px) rotate(0.1deg) scale(1.1); }
+        }
+        
+        .breath-hint {
+            position: absolute; bottom: 25%; width: 100%; text-align: center;
+            color: #888; font-size: 1.2rem;
+            text-shadow: 0 2px 4px black; animation: pulse 2s infinite;
+            pointer-events: none; z-index: 50;
+        }
+
+        /* --- C1 阶段3：暗室显影 --- */
+        #scene-darkroom { background: #050505; } 
+        .darkroom-table {
+            position: relative; width: 900px; height: 600px;
+            background: #111; box-shadow: 0 0 100px rgba(100,0,0,0.1);
+            overflow: hidden;
+            cursor: none; 
+        }
+        .photo-scan {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: sepia(0.6) contrast(1.1) brightness(0.6);
+        }
+        .magnifier {
+            position: absolute; width: 200px; height: 200px;
+            border: 4px solid #ddd; border-radius: 50%;
+            background-repeat: no-repeat;
+            display: none; pointer-events: none; 
+            z-index: 50;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
+            filter: brightness(1.3) contrast(1.2) sepia(0.2);
+            background-color: #000; 
+        }
+        .clue-hitbox {
+            position: absolute; 
+            background: rgba(255, 0, 0, 0.0); border: none;
+            cursor: none; z-index: 40; border-radius: 50%;
+        }
+        
+        /* 归档动画 */
+        .archive-folder {
+            position: absolute; top: 50%; left: 150%; 
+            transform: translate(-50%, -50%) rotate(10deg);
+            width: 500px; height: 350px;
+            background: #d2b48c; border: 2px solid #8b4513;
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.5), inset 0 0 50px rgba(0,0,0,0.2);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-family: 'Noto Serif SC', serif; color: #5c3a21;
+            z-index: 60; transition: left 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .archive-folder h2 { font-size: 2rem; margin: 0; }
+        .archive-folder .status-text { 
+            font-size: 1.5rem; color: #a83232; margin-top: 20px; 
+            opacity: 0; font-weight: bold; border: 3px solid #a83232; 
+            padding: 5px 15px; transform: rotate(-5deg) scale(2); 
+            transition: all 0.3s cubic-bezier(0.6, -0.28, 0.735, 0.045);
+        }
+        .archive-folder.in { left: 50%; }
+        .archive-folder.gulp { animation: gulp-anim 0.3s ease-in-out; }
+        @keyframes gulp-anim {
+            0% { transform: translate(-50%, -50%) rotate(10deg) scale(1); }
+            50% { transform: translate(-50%, -50%) rotate(10deg) scale(1.05); }
+            100% { transform: translate(-50%, -50%) rotate(10deg) scale(1); }
+        }
+        .archive-folder.put-away { animation: put-away-anim 0.8s ease-in forwards; }
+        @keyframes put-away-anim {
+            0% { top: 50%; transform: translate(-50%, -50%) rotate(10deg); opacity: 1; }
+            100% { top: 150%; transform: translate(-50%, -50%) rotate(-5deg); opacity: 0; }
+        }
+        .archive-folder.archived .status-text { opacity: 1; transform: rotate(-5deg) scale(1); }
+
+        .photo-fly {
+            position: absolute; width: 400px; height: 300px; 
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            transition: all 0.8s ease-in-out; z-index: 70;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        /* --- C1 对话框 (重命名 ID 以避免冲突) --- */
+        .dialogue-box-c1 {
+            position: absolute; bottom: 5%; left: 10%; width: 80%;
+            background: rgba(0,0,0,0.9); border: 1px solid #444; border-left: 4px solid var(--yanhuo-red);
+            padding: 20px; z-index: 100; display: none; color: #ddd; font-size: 1.1rem;
+            cursor: pointer;
+        }
+        .speaker-name { font-weight: bold; color: var(--yanhuo-red); margin-bottom: 5px; }
+        
+        .portrait-box-c1 {
+            position: absolute; bottom: 100%; left: 0;
+            width: 150px; height: auto; display: none;
+            pointer-events: none;
+        }
+        .portrait-box-c1 img { width: 100%; height: auto; filter: drop-shadow(0 0 10px rgba(0,0,0,0.8)); }
+
+        .flash-white {
+            position: fixed; inset: 0; background: white; z-index: 999;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+
+        /* --- 章节过渡遮罩 --- */
+        #chapter-transition {
+            position: fixed; inset: 0; background: black; z-index: 9999;
+            display: none; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 2s;
+        }
+        #chapter-transition.active { display: flex; opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- 公共特效 -->
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div class="noise"></div>
+    <div id="flashback-effect"></div>
+    <div id="flash-overlay" class="flash-white"></div>
+
+    <!-- 序章背景音乐 -->
+    <audio id="prologue-bgm" src="assets/xuzhangbgm.mp3" loop preload="auto"></audio>
+    <!-- 第一章背景音乐 -->
+    <audio id="chapter1-bgm" src="assets/ct1bgm.mp3" loop preload="auto"></audio>
+    <!-- 撕封条音效 -->
+    <audio id="seal-remove-sound" src="assets/remove.mp3" preload="auto"></audio>
+    <!-- 开盒子音效 -->
+    <audio id="box-open-sound" src="assets/box.mp3" preload="auto"></audio>
+    <!-- 翻转照片音效 -->
+    <audio id="photo-flip-sound" src="assets/turning.mp3" preload="auto"></audio>
+    <!-- 拍照快门音效 -->
+    <audio id="shutter-take-sound" src="assets/take.mp3" preload="auto"></audio>
+    <!-- 打字音效: 预加载设置为 auto -->
+    <audio id="type-sound" src="assets/typewriter.m4a" preload="auto"></audio>
+
+    <!-- 章节过渡遮罩 -->
+    <div id="chapter-transition">
+        <div class="text-center">
+            <h1 class="text-3xl font-bold text-red-700 tracking-[1em] mb-4">第一章</h1>
+            <p class="text-gray-500 tracking-widest text-lg">1937 · 屈辱之茶</p>
+        </div>
+    </div>
+
+    <!-- 序章容器 -->
+    <div id="game-container">
+        
+        <!-- 序幕文字 -->
+        <div id="scene-intro" class="scene active bg-black text-center">
+            <div class="max-w-md p-8">
+                <p class="text-xl mb-4 fade-in-text text-red-700 font-bold" style="animation: fadeIn 2s 0.5s forwards; opacity:0;">序章：金陵遗箱</p>
+                <p class="text-gray-400 text-sm mb-8 fade-in-text" style="animation: fadeIn 2s 1.5s forwards; opacity:0;">202x年 冬 · 南京市档案馆</p>
+                <button onclick="startGame()" class="px-6 py-2 border border-gray-600 hover:border-red-800 hover:text-red-400 transition-colors text-sm" style="animation: fadeIn 2s 2.5s forwards; opacity:0;">
+                    [ 开始整理 ]
+                </button>
+            </div>
+        </div>
+
+        <!-- 场景2：档案馆办公桌 -->
+        <div id="scene-office" class="scene">
+            <img src="assets/bg_office.png" class="absolute inset-0 w-full h-full object-cover" style="z-index: 0; opacity: 0.5;">
+
+            <div id="scattered-fragments" class="scattered-fragments">
+                <div class="fragment-item frag-shape-1" style="top:40%; left:45%; transform: rotate(15deg);"></div>
+                <div class="fragment-item frag-shape-2" style="top:45%; left:55%; transform: rotate(-10deg); background-position: -20px 0;"></div>
+                <div class="fragment-item frag-shape-3" style="top:50%; left:48%; transform: rotate(45deg); background-position: 0 -20px;"></div>
+                <div class="fragment-item frag-shape-4" style="top:42%; left:52%; transform: rotate(-30deg); background-position: -20px -20px;"></div>
+            </div>
+
+            <div id="photo-on-desk" class="photo-on-desk">
+                 <img src="assets/photo_complete.jpg" alt="Completed Photo">
+            </div>
+
+            <div id="biscuit-box" class="biscuit-box z-10" onclick="handleBoxClick()">
+                <div class="text-center opacity-40 text-[#3e2723] font-bold text-xl mt-8">Nanjing<br>Biscuits</div>
+                <img id="seal-img" src="assets/seal.png" class="seal-image" onclick="tearSeal(event)">
+            </div>
+        </div>
+
+        <!-- 拼图/看图容器 -->
+        <div id="puzzle-container">
+            <div class="puzzle-area">
+                <div class="hint-text" id="puzzle-hint" style="position: absolute; top: 10%; width: 100%; text-align: center; color: #fff;">按住拖动碎片进行拼凑</div>
+                
+                <div class="photo-frame" id="photo-frame">
+                    <div class="flip-card-inner" id="flip-card">
+                        <div class="flip-card-front" id="completed-photo">
+                            <img src="assets/photo_complete.jpg" class="w-full h-full object-contain">
+                        </div>
+                        <div class="flip-card-back">
+                            <img src="assets/photo_back.jpg" class="w-full h-full object-contain">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="puzzle-piece piece-1" id="p1" data-slot="0"></div>
+                <div class="puzzle-piece piece-2" id="p2" data-slot="1"></div>
+                <div class="puzzle-piece piece-3" id="p3" data-slot="2"></div>
+                <div class="puzzle-piece piece-4" id="p4" data-slot="3"></div>
+
+                <button id="close-puzzle-btn" class="close-btn" onclick="closePuzzleView()">[ 收起照片 ]</button>
+            </div>
+        </div>
+
+        <!-- 场景3：序章回溯 -->
+        <div id="scene-flashback" class="scene bg-[#e6dcc3] text-black">
+             <div class="absolute inset-0 opacity-30" style="background: url('data:image/svg+xml;utf8,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.65\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E');"></div>
+             
+             <div class="relative z-10 text-center p-8 border-4 border-double border-black w-3/4 max-w-2xl bg-white bg-opacity-80 shadow-2xl transform rotate-1">
+                 <h2 class="text-2xl font-bold mb-4 tracking-widest border-b border-black pb-2">——序章——</h2>
+                 <p class="text-lg italic leading-loose">
+                     “柳承，记住。<br>有些门，不能轻易开。<br>但有些光，必须有人守着，等它透进来。”
+                 </p>
+                 <div class="mt-8 text-right text-sm font-bold">- 陈梧桐</div>
+             </div>
+             <button onclick="playPrologueMemory()" class="mt-12 px-8 py-2 border-2 border-black hover:bg-black hover:text-[#e6dcc3] transition-colors z-20 font-bold">[ 追溯记忆 ]</button>
+        </div>
+
+        <!-- 历史剧场 -->
+        <div id="scene-historical" class="scene bg-[#111]">
+            <img id="hist-bg" src="" class="historical-bg">
+            <div class="absolute inset-0 bg-black bg-opacity-40"></div>
+            <div class="absolute top-10 left-10 border-l-4 border-white pl-4 text-white opacity-80 z-20">
+                <h2 id="hist-year" class="text-4xl font-bold">1937</h2>
+                <p id="hist-title" class="text-lg mt-1">沦陷前夜</p>
+            </div>
+        </div>
+
+        <!-- ======================= 序章对话系统 ======================= -->
+        <div class="dialogue-wrapper" id="dialogue-wrapper">
+            <div id="character-portrait" class="character-portrait">
+                <img id="portrait-img" src="assets/linwan.png" alt="角色">
+            </div>
+            <div class="dialogue-box" id="dialogue-box">
+                <div id="dialogue-name" class="dialogue-name">林晚</div>
+                <div id="dialogue-text" class="dialogue-text"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 第一章容器与元素 ==================== -->
+
+    <!-- 右上角提示 (C1) -->
+    <div id="game-hint-c1" class="global-hint">
+        长按 <span class="key-icon">SPACE</span> 屏息聚焦
+    </div>
+
+    <!-- C1 第一阶段：门缝窥视 (移除 active) -->
+    <div id="scene-peep" class="scene">
+        <div class="door-container">
+            <img class="door-panel" src="assets/door_texture.jpg" onerror="this.src='https://placehold.co/400x800/3e2723/FFF?text=Door'">
+            <img class="door-panel right" src="assets/door_texture.jpg" onerror="this.src='https://placehold.co/400x800/3e2723/FFF?text=Door'">
+        </div>
+        
+        <img id="peep-bg" src="assets/bg_hall.jpg" class="bg-hall" onerror="this.src='https://placehold.co/1920x1080/221111/666?text=Image+Load+Error:+assets/bg_hall.jpg'">
+        
+        <div class="absolute bottom-10 text-gray-500 text-sm opacity-50">
+            移动鼠标观察门外 (找到白色虚线框)
+        </div>
+
+        <div id="cursor-hint">点击观察</div>
+        <div id="focus-chen" class="focus-point" style="top: 45%; left: 58%;" onclick="triggerPeepDialogue()"></div>
+    </div>
+
+    <!-- C1 第二阶段：颤抖快门 -->
+    <div id="scene-camera" class="scene">
+        <div class="viewfinder">
+            <div class="c1-vignette"></div>
+            <img id="camera-img" src="assets/photo_viewfinder.jpg" class="camera-view" onerror="this.src='https://placehold.co/800x600/333/FFF?text=Image+Load+Error:+assets/photo_viewfinder.jpg'">
+            <div class="camera-overlay"></div>
+            <div class="crosshair" id="crosshair"></div>
+        </div>
+        
+        <div class="breath-hint" id="breath-hint">长按 [空格] 屏息聚焦</div>
+        
+        <div id="shutter-btn" class="absolute bottom-16 w-20 h-20 rounded-full border-4 border-white bg-red-600 cursor-pointer hidden hover:scale-110 transition-transform shadow-lg z-50" onclick="takePhoto()"></div>
+    </div>
+
+    <!-- C1 第三阶段：暗室显影 -->
+    <div id="scene-darkroom" class="scene">
+        <div class="absolute top-5 left-10 text-red-800 font-bold tracking-widest text-xl opacity-70 border-b border-red-900 pb-2">
+            现代 · 档案修复室
+        </div>
+
+        <div class="darkroom-table" id="darkroom-area">
+            <img src="assets/photo_darkroom.jpg" class="photo-scan" onerror="this.src='https://placehold.co/900x600/222/555?text=Image+Load+Error:+assets/photo_darkroom.jpg'">
+            
+            <div id="magnifier" class="magnifier" 
+                 style="background-image: url('assets/photo_darkroom_hd.jpg');">
+            </div>
+            <!-- 线索热区 -->
+            <div id="clue-hand" class="clue-hitbox" style="top: 60%; left: 55%; width: 150px; height: 150px;" onclick="analyzeClue()"></div>
+        </div>
+
+        <div class="absolute bottom-10 text-gray-500 text-sm animate-pulse pointer-events-none">
+            使用放大镜寻找<span class="text-red-500">红色热区</span>
+        </div>
+        
+        <!-- 归档用照片 -->
+        <img id="final-photo" src="assets/photo_darkroom_hd.jpg" class="photo-fly hidden" onerror="this.src='https://placehold.co/800x600/333/FFF?text=Restored+Photo'">
+        
+        <!-- 档案袋 -->
+        <div id="archive-folder" class="archive-folder">
+            <h2>档案</h2>
+            <div class="status-text">已归档</div>
+        </div>
+    </div>
+
+    <!-- C1 全局对话框 (ID 已加后缀 _c1) -->
+    <div id="dialogue-box-c1" class="dialogue-box-c1">
+        <div class="portrait-box-c1" id="portrait-box-c1">
+            <img id="portrait-img-c1" src="" alt="Portrait">
+        </div>
+        <div id="speaker-c1" class="speaker-name">苏柳承</div>
+        <div id="text-content-c1"></div>
+    </div>
+
+    <!-- ==================== 全局脚本 ==================== -->
+    <script>
+        /* --- 资源库 (本地路径) --- */
+        const ASSETS = {
+            linwan: "assets/linwan.png",
+            chen: "assets/chen.png",
+            su_young: "assets/su_young.png",
+            sealImage: "assets/seal.png",
+            puzzleImage: "assets/photo_complete.jpg",
+            backImage: "assets/photo_back.jpg",
+            bg_darkroom_past: "assets/bg_darkroom_past.jpg"
+        };
+
+        const state = {
+            isTyping: false,
+            boxOpen: false,
+            sealTorn: false,
+            piecesPlaced: 0
+        };
+
+        const SCRIPT = {
+            intro: [
+                { name: "林晚", text: "窗外的雪下得无声无息，特藏室里的空气像凝固了一样……" },
+                { name: "林晚", text: "这批1982年的档案里，混进了一个奇怪的东西。" },
+                { name: "林晚", text: "一个生锈的铁皮饼干盒。封条已经发黄发脆，上面的字迹……是苏柳承老先生写的。" },
+                { name: "林晚", text: "“罪人陈梧桐之物，永封，勿开。”" },
+                { name: "系统", text: "点击【封条】将其轻轻撕开。" }
+            ],
+            puzzleStart: [
+                { name: "林晚", text: "没有金银财宝……只有一堆底片碎片。" },
+                { name: "林晚", text: "这似乎是一张被撕碎的老照片，我得把它拼起来看看。" }
+            ],
+            photoCompleted: [
+                { name: "林晚", text: "拼好了……这是一张1937年的全家福。" },
+                { name: "林晚", text: "等等，照片背面好像透着字迹？" },
+                { name: "系统", text: "点击桌上的照片再次查看。" }
+            ],
+            readingBack: [
+                { name: "林晚", text: "（指尖划过粗糙的纸背，字迹暗红，像是干涸已久的血……）" },
+                { name: "林晚", text: "“我用一生做锁，锁住金陵最痛的伤口。”" },
+                { name: "林晚", text: "“当你读到这行字，钥匙已在光影之中。”" },
+                { name: "林晚", text: "钥匙……光影……这究竟意味着什么？" }
+            ],
+            prologue_memory: [
+                { name: "旁白", text: "（意识坠入深处……1937年冬，南京照相馆）" },
+                { name: "旁白", text: "年轻的学徒苏柳承站在一旁，看着师父陈梧桐将胶卷底片收拾好，郑重放进暗房深处。" },
+                { name: "陈梧桐", img: ASSETS.chen, text: "柳承，记住。有些门，不能轻易开。" },
+                { name: "陈梧桐", img: ASSETS.chen, text: "而有些光，必须有人守着，等它透进来。" },
+                { name: "苏柳承 (青年)", img: ASSETS.su_young, text: "师父……外面……" },
+                { name: "旁白", text: "窗外，日军侵华的阴云密布，山雨欲来。" },
+                { name: "系统", text: "（序章结束。即将进入第一章）" }
+            ]
+        };
+
+        const getEl = (id) => document.getElementById(id);
+        const switchScene = (id) => {
+            document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+            getEl(id).classList.add('active');
+        };
+
+        function startGame() {
+            // [新增] 播放序章BGM
+            const bgm = document.getElementById('prologue-bgm');
+            if (bgm) {
+                bgm.volume = 0.5; // 设置初始音量
+                bgm.play().catch(e => { console.log("需用户交互才能播放音频"); });
+            }
+
+            switchScene('scene-office');
+            setTimeout(() => {
+                runDialogue(SCRIPT.intro, () => getEl('dialogue-wrapper').style.display = 'none');
+            }, 1000);
+        }
+
+        function handleBoxClick() {
+            if (state.sealTorn && !state.boxOpen) {
+                openBox();
+            }
+        }
+
+        function tearSeal(e) {
+            e.stopPropagation();
+            if (!state.sealTorn) {
+                // [New] Play remove sound immediately
+                const audio = getEl('seal-remove-sound');
+                if (audio) {
+                    audio.currentTime = 0;
+                    audio.play().catch(() => {});
+                }
+
+                const seal = getEl('seal-img');
+                getEl('game-container').style.transform = "translate(2px, 2px)";
+                setTimeout(() => getEl('game-container').style.transform = "none", 100);
+                seal.style.transform = "translateY(50px) rotate(15deg)";
+                seal.style.opacity = "0"; seal.style.transition = "all 0.5s ease";
+                setTimeout(() => {
+                    seal.style.display = 'none';
+                    state.sealTorn = true;
+                    runDialogue([{name:"系统", text:"封条已撕开，再次点击打开盒子。"}], () => getEl('dialogue-wrapper').style.display = 'none');
+                }, 500);
+            }
+        }
+
+        function openBox() {
+            // [New] Play box open sound immediately
+            const audio = getEl('box-open-sound');
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
+            }
+
+            state.boxOpen = true;
+            const box = getEl('biscuit-box');
+            box.style.transform = "scale(1.1) rotate(2deg)"; box.style.opacity = "0"; box.style.pointerEvents = "none";
+            setTimeout(() => {
+                getEl('scattered-fragments').classList.add('show');
+                runDialogue(SCRIPT.puzzleStart, () => {
+                    getEl('dialogue-wrapper').style.display = 'none';
+                    initPuzzle();
+                });
+            }, 500);
+        }
+
+        function initPuzzle() {
+            getEl('scattered-fragments').classList.remove('show');
+            getEl('puzzle-container').classList.add('active');
+            const pieces = document.querySelectorAll('.puzzle-piece');
+            const cw = window.innerWidth, ch = window.innerHeight;
+            pieces.forEach(p => {
+                let x = Math.random() * (cw - 200), y = Math.random() * (ch - 300);
+                p.style.left = x + 'px'; p.style.top = y + 'px';
+                makeDraggable(p);
+            });
+        }
+
+        function makeDraggable(el) {
+            let isDragging = false, startX, startY, initL, initT;
+            el.onmousedown = (e) => {
+                isDragging = true; startX = e.clientX; startY = e.clientY;
+                initL = el.offsetLeft; initT = el.offsetTop;
+                el.style.zIndex = 100;
+                document.onmousemove = (ev) => {
+                    if(!isDragging) return;
+                    el.style.left = (initL + ev.clientX - startX) + 'px';
+                    el.style.top = (initT + ev.clientY - startY) + 'px';
+                };
+                document.onmouseup = () => {
+                    isDragging = false; el.style.zIndex = "";
+                    document.onmousemove = null; document.onmouseup = null;
+                    checkSnap(el);
+                };
+            };
+        }
+
+        function checkSnap(el) {
+            const slot = parseInt(el.dataset.slot);
+            const frame = getEl('photo-frame').getBoundingClientRect();
+            const rect = el.getBoundingClientRect();
+            let tx = frame.left + (slot % 2) * 200, ty = frame.top + (Math.floor(slot / 2)) * 150;
+            if (Math.hypot(rect.left - tx, rect.top - ty) < 80) {
+                const pRect = el.parentElement.getBoundingClientRect();
+                el.style.left = (tx - pRect.left) + 'px'; el.style.top = (ty - pRect.top) + 'px';
+                el.onmousedown = null; el.style.pointerEvents = 'none';
+                state.piecesPlaced++;
+                if (state.piecesPlaced === 4) setTimeout(onPuzzleComplete, 500);
+            }
+        }
+
+        function onPuzzleComplete() {
+            document.querySelectorAll('.puzzle-piece').forEach(p => p.style.display = 'none');
+            getEl('completed-photo').classList.add('visible');
+            getEl('puzzle-hint').innerText = "照片已复原";
+            setTimeout(() => getEl('close-puzzle-btn').style.display = 'block', 800);
+        }
+
+        function closePuzzleView() {
+            getEl('puzzle-container').classList.remove('active');
+            setTimeout(() => {
+                getEl('puzzle-container').style.display = 'none';
+                getEl('photo-on-desk').style.display = 'block';
+                runDialogue(SCRIPT.photoCompleted, () => {
+                     const p = getEl('photo-on-desk');
+                     p.onclick = inspectDeskPhoto; p.classList.add('photo-active');
+                });
+            }, 500);
+        }
+
+        function inspectDeskPhoto() {
+            getEl('photo-on-desk').classList.remove('photo-active');
+            const c = getEl('puzzle-container');
+            c.style.display = 'block'; setTimeout(()=>c.classList.add('active'),10);
+            getEl('close-puzzle-btn').style.display = 'none';
+            getEl('puzzle-hint').innerText = "点击照片翻转";
+            const f = getEl('photo-frame');
+            f.style.cursor = 'pointer'; f.onclick = flipPhoto;
+        }
+
+        function flipPhoto() {
+            // [New] Play flip sound immediately
+            const audio = getEl('photo-flip-sound');
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
+            }
+
+            getEl('photo-frame').onclick = null;
+            getEl('flip-card').classList.add('flipped');
+            setTimeout(() => runDialogue(SCRIPT.readingBack, triggerFlashback), 800);
+        }
+
+        function triggerFlashback() {
+            getEl('dialogue-wrapper').style.display = 'none';
+            getEl('character-portrait').classList.remove('show');
+            const flash = getEl('flashback-effect');
+            flash.style.opacity = 1;
+            setTimeout(() => {
+                getEl('game-container').classList.add('sepia-mode');
+                getEl('puzzle-container').style.display = 'none';
+                switchScene('scene-flashback');
+                flash.style.opacity = 0;
+            }, 2000);
+        }
+
+        function playPrologueMemory() {
+            const histScene = getEl('scene-historical');
+            const histBg = getEl('hist-bg');
+            histBg.src = ASSETS.bg_darkroom_past;
+            getEl('hist-year').innerText = "1937";
+            getEl('hist-title').innerText = "记忆深处 · 托付";
+            switchScene('scene-historical');
+            setTimeout(() => { histBg.style.transform = "scale(1.1)"; }, 100);
+            setTimeout(() => {
+                runDialogue(SCRIPT.prologue_memory, () => {
+                    // 剧情结束，触发过渡进入第一章
+                    startChapterOneTransition();
+                });
+            }, 1000);
+        }
+
+        function runDialogue(lines, callback) {
+            const wrapper = getEl('dialogue-wrapper');
+            const nameEl = getEl('dialogue-name');
+            const textEl = getEl('dialogue-text');
+            const pImg = getEl('portrait-img');
+            const pCont = getEl('character-portrait');
+            const box = getEl('dialogue-box');
+            
+            // [优化] 预获取 Audio 元素
+            const audio = document.getElementById('type-sound');
+            if(audio) audio.volume = 0.3; // 设置一次音量即可
+            
+            wrapper.style.display = 'block';
+            let index = 0;
+            let lastSoundTime = 0; // 节流控制
+
+            function next() {
+                if (index >= lines.length) {
+                    box.onclick = null;
+                    if (callback) callback();
+                    return;
+                }
+                const line = lines[index++];
+                nameEl.innerText = line.name;
+                textEl.innerHTML = '';
+                
+                if (line.img) pImg.src = line.img;
+                else if (line.name === "林晚") pImg.src = ASSETS.linwan;
+                
+                if (line.img || line.name === "林晚") pCont.classList.add('show');
+                else pCont.classList.remove('show');
+
+                nameEl.style.backgroundColor = (line.name === "系统" || line.name === "旁白") ? "#444" : "#a83232";
+                
+                state.isTyping = true;
+                box.onclick = null;
+                box.classList.add('cursor-blink');
+                box.style.cursor = 'default';
+                
+                let i = 0;
+                function type() {
+                    if (i < line.text.length) {
+                        const now = Date.now();
+                        // 1. 播放声音 (立即调用，先于文字)
+                        // [节流]：避免过于频繁的调用 play() 导致卡顿，但保持“直接播放”的原则
+                        if (now - lastSoundTime > 60) { 
+                            if (audio) {
+                                audio.currentTime = 0;
+                                audio.play().catch(e => { /* 忽略错误 */ });
+                            }
+                            lastSoundTime = now;
+                        }
+                        
+                        // 2. 延迟 25ms 文字上屏，制造“声先于字”效果
+                        setTimeout(() => {
+                            if(i < line.text.length) { // 二次检查防止越界
+                                textEl.innerHTML += line.text.charAt(i);
+                                i++;
+                                setTimeout(type, 30); // 调度下一个字符
+                            }
+                        }, 25);
+                    } else {
+                        state.isTyping = false;
+                        box.classList.remove('cursor-blink');
+                        box.style.cursor = 'pointer';
+                        box.onclick = next;
+                    }
+                }
+                type();
+            }
+            next();
+        }
+    </script>
+
+    <!-- ==================== 章节过渡逻辑 ==================== -->
+    <script>
+        function startChapterOneTransition() {
+            // 隐藏序章对话框
+            document.getElementById('dialogue-wrapper').style.display = 'none';
+            
+            // [新增] 序章BGM淡出
+            const bgm = document.getElementById('prologue-bgm');
+            if (bgm) {
+                const fadeOut = setInterval(() => {
+                    if (bgm.volume > 0.05) {
+                        bgm.volume -= 0.05;
+                    } else {
+                        clearInterval(fadeOut);
+                        bgm.pause();
+                    }
+                }, 100); // 约1秒内淡出
+            }
+
+            // 激活过渡遮罩
+            const transitionEl = document.getElementById('chapter-transition');
+            transitionEl.style.display = 'flex';
+            
+            // 淡入黑屏
+            setTimeout(() => {
+                transitionEl.classList.add('active');
+            }, 100);
+
+            // 等待2秒后，切换底层HTML结构
+            setTimeout(() => {
+                // 彻底隐藏序章容器
+                document.getElementById('game-container').style.display = 'none';
+                
+                // 激活第一章初始场景
+                document.getElementById('scene-peep').classList.add('active');
+
+                // [新增] 播放第一章BGM
+                const c1Bgm = document.getElementById('chapter1-bgm');
+                if (c1Bgm) {
+                    c1Bgm.volume = 0.5;
+                    c1Bgm.play().catch(e => {});
+                }
+                
+                // 淡出黑屏
+                transitionEl.style.opacity = '0';
+                setTimeout(() => {
+                    transitionEl.style.display = 'none';
+                }, 2000);
+            }, 3000);
+        }
+    </script>
+
+    <!-- ==================== 第一章脚本 ==================== -->
+    <script>
+        const state_c1 = {
+            isPeeping: true,
+            isFocusing: false, 
+            focusLevel: 0,
+            photoTaken: false,
+            clueFound: false
+        };
+
+        const gameHint_c1 = document.getElementById('game-hint-c1');
+
+        // --- 第一阶段：门缝窥视 ---
+        const scenePeep_c1 = document.getElementById('scene-peep');
+        const peepBg_c1 = document.getElementById('peep-bg');
+        const focusChen_c1 = document.getElementById('focus-chen');
+        const cursorHint_c1 = document.getElementById('cursor-hint');
+
+        scenePeep_c1.addEventListener('mousemove', (e) => {
+            // 如果场景未激活，不执行逻辑
+            if (!scenePeep_c1.classList.contains('active')) return;
+
+            const w = window.innerWidth;
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            const ratio = (x / w) - 0.5; 
+            peepBg_c1.style.transform = `scale(1.1) translateX(${ratio * -80+80}px)`; 
+            
+            cursorHint_c1.style.left = (x + 20) + 'px';
+            cursorHint_c1.style.top = (y + 20) + 'px';
+
+            if (x > w * 0.55 && x < w * 0.65) {
+                focusChen_c1.style.display = 'block';
+                cursorHint_c1.style.display = 'block';
+                document.body.style.cursor = 'pointer'; 
+            } else {
+                focusChen_c1.style.display = 'none';
+                cursorHint_c1.style.display = 'none';
+                document.body.style.cursor = 'default';
+            }
+        });
+
+        function triggerPeepDialogue() {
+            const clone = scenePeep_c1.cloneNode(true);
+            scenePeep_c1.parentNode.replaceChild(clone, scenePeep_c1);
+            
+            document.body.style.cursor = 'default';
+            const oldHint = document.getElementById('cursor-hint');
+            if(oldHint) oldHint.style.display = 'none';
+
+            showDialogue_c1("苏柳承 (青年)", "（拳头紧握）师父……您为什么要给那群人倒茶？还要笑得那么……那么卑微？", () => {
+                showDialogue_c1("陈梧桐 (画外音)", "柳承！你在磨蹭什么！快拿着相机，出来干活！这是……这是咱们的生意！", () => {
+                    transitionToCamera();
+                });
+            });
+        }
+
+        // --- 转场：进入相机模式 ---
+        function transitionToCamera() {
+            document.querySelector('#scene-peep').style.display = 'none';
+            document.getElementById('scene-camera').classList.add('active');
+            document.body.style.cursor = 'default';
+            
+            document.getElementById('dialogue-box-c1').style.display = 'none';
+            
+            gameHint_c1.classList.add('active');
+            
+            document.addEventListener('keydown', startFocus);
+            document.addEventListener('keyup', stopFocus);
+            document.addEventListener('mousedown', startFocus);
+            document.addEventListener('mouseup', stopFocus);
+        }
+
+        // --- 第二阶段：颤抖快门 ---
+        const cameraView_c1 = document.getElementById('camera-img');
+        const crosshair_c1 = document.getElementById('crosshair');
+        const shutterBtn_c1 = document.getElementById('shutter-btn');
+        const breathHint_c1 = document.getElementById('breath-hint');
+        let focusTimer_c1 = null;
+
+        function startFocus(e) {
+            if (state_c1.photoTaken) return;
+            if (e.repeat) return;
+            if (state_c1.isFocusing) return;
+
+            if (e.code === 'Space' || e.type === 'mousedown') {
+                state_c1.isFocusing = true;
+                cameraView_c1.style.animation = 'none'; 
+                breathHint_c1.innerText = "保持住……";
+                breathHint_c1.style.color = "#fff";
+                gameHint_c1.innerHTML = '聚焦中...';
+                
+                document.getElementById('dialogue-box-c1').style.display = 'none';
+                
+                let blurVal = 8;
+                if(focusTimer_c1) clearInterval(focusTimer_c1); 
+                
+                focusTimer_c1 = setInterval(() => {
+                    blurVal -= 0.2; // 聚焦速度
+                    if (blurVal <= 0) blurVal = 0;
+                    
+                    cameraView_c1.style.filter = `blur(${blurVal}px) grayscale(0.5)`;
+                    
+                    if (blurVal === 0) {
+                        clearInterval(focusTimer_c1);
+                        crosshair_c1.classList.add('focused');
+                        shutterBtn_c1.style.display = 'block';
+                        breathHint_c1.innerText = "就是现在！按下快门。";
+                        breathHint_c1.style.color = "#0f0";
+                        gameHint_c1.innerHTML = '点击红色按钮拍照';
+                        gameHint_c1.style.color = "#0f0";
+                    }
+                }, 50);
+            }
+        }
+
+        function stopFocus(e) {
+            if (state_c1.photoTaken) return;
+            if (e.code === 'Space' || e.type === 'mouseup') {
+                if (state_c1.isFocusing) {
+                    state_c1.isFocusing = false;
+                    clearInterval(focusTimer_c1);
+                    
+                    cameraView_c1.style.animation = 'hand-shake 0.15s infinite ease-in-out alternate'; 
+                    cameraView_c1.style.filter = 'blur(8px) grayscale(0.5)';
+                    
+                    crosshair_c1.classList.remove('focused');
+                    shutterBtn_c1.style.display = 'none';
+                    breathHint_c1.innerText = "长按 [空格] 屏息聚焦";
+                    breathHint_c1.style.color = "#888";
+                    gameHint_c1.innerHTML = '长按 <span class="key-icon">SPACE</span> 屏息聚焦';
+                    gameHint_c1.style.color = "#aaa";
+                }
+            }
+        }
+
+        function takePhoto() {
+            // [New] Play shutter sound immediately
+            const audio = document.getElementById('shutter-take-sound');
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
+            }
+
+            state_c1.photoTaken = true;
+            gameHint_c1.style.display = 'none'; 
+            const flash = document.getElementById('flash-overlay');
+            
+            flash.style.opacity = 1;
+            setTimeout(() => {
+                flash.style.opacity = 0;
+                transitionToDarkroom();
+            }, 1000);
+        }
+
+        // --- 转场：进入现代暗房 ---
+        function transitionToDarkroom() {
+            document.removeEventListener('keydown', startFocus);
+            document.removeEventListener('keyup', stopFocus);
+            document.removeEventListener('mousedown', startFocus);
+            document.removeEventListener('mouseup', stopFocus);
+
+            document.getElementById('scene-camera').classList.remove('active');
+            document.getElementById('scene-darkroom').classList.add('active');
+            
+            document.body.style.cursor = 'default';
+
+            // [新增] 延迟2.5秒显示对话框，先展示暗房环境
+            setTimeout(() => {
+                showDialogue_c1("林晚", "这就是那张被无数人唾骂的“汉奸照”。陈梧桐正在给日本军官倒茶，满脸堆笑。", () => {
+                    showDialogue_c1("林晚", "但我扫描底片时发现，照片的焦点压根没落在日本军官身上。有些细节，放大才能看清。", () => {
+                        initMagnifier();
+                    });
+                });
+            }, 2500);
+        }
+
+        // --- 第三阶段：暗室显影 ---
+        const darkroomArea_c1 = document.getElementById('darkroom-area');
+        const mag_c1 = document.getElementById('magnifier');
+
+        function initMagnifier() {
+            document.getElementById('dialogue-box-c1').style.display = 'none';
+            
+            darkroomArea_c1.addEventListener('mousemove', (e) => {
+                const rect = darkroomArea_c1.getBoundingClientRect();
+                let x = e.clientX - rect.left;
+                let y = e.clientY - rect.top;
+                
+                if (x < 0) x = 0; if (x > rect.width) x = rect.width;
+                if (y < 0) y = 0; if (y > rect.height) y = rect.height;
+
+                mag_c1.style.display = 'block';
+                mag_c1.style.left = (x - 100) + 'px'; 
+                mag_c1.style.top = (y - 100) + 'px';
+                
+                mag_c1.style.backgroundSize = `${rect.width}px ${rect.height}px`;
+                mag_c1.style.backgroundPosition = `${(x/rect.width)*100}% ${(y/rect.height)*100}%`;
+            });
+        }
+
+        function analyzeClue() {
+            if (state_c1.clueFound) return;
+            state_c1.clueFound = true;
+            
+            mag_c1.style.borderColor = '#0f0';
+            darkroomArea_c1.style.pointerEvents = 'none'; // 停止放大镜跟随
+            
+            document.body.style.cursor = 'default';
+            darkroomArea_c1.style.cursor = 'default';
+            
+            showDialogue_c1("林晚", "这茶杯底下是......一张纸条？", () => {
+                showDialogue_c1("林晚", "看似是简单的倒茶恭维，原来还藏着这样的细节。", () => {
+                    revealTruth();
+                });
+            });
+        }
+
+        // 揭示真相并归档
+        function revealTruth() {
+            showDialogue_c1("林晚", "通行......许可？", () => {
+                showDialogue_c1("林晚", "原来，他是在用“顺从”换取留在城里的机会，在日军眼皮底下记录真实的历史！", () => {
+                    archivePhoto();
+                });
+            });
+        }
+
+        function archivePhoto() {
+            document.getElementById('dialogue-box-c1').style.display = 'none';
+            const folder = document.getElementById('archive-folder');
+            const photo = document.getElementById('final-photo');
+            const darkTable = document.getElementById('darkroom-area');
+            
+            // 隐藏暗房台
+            darkTable.style.opacity = '0.3';
+            
+            // 1. 档案袋进场
+            folder.classList.add('in');
+            
+            setTimeout(() => {
+                // 2. 照片飞入
+                photo.classList.remove('hidden');
+                photo.style.zIndex = "70"; 
+                setTimeout(() => {
+                    photo.style.transform = "translate(-50%, -50%) scale(0.5) rotate(5deg)";
+                    photo.style.top = "50%";
+                    photo.style.left = "50%";
+                    
+                    // 3. 吞入效果 & 显示已归档文字
+                    setTimeout(() => {
+                         folder.classList.add('gulp');
+                         folder.classList.add('archived'); 
+                         photo.style.opacity = '0';
+                         photo.style.transform = "translate(-50%, -50%) scale(0.4) rotate(5deg)";
+                    }, 600);
+
+                    // 4. 整体收入档案柜（向下滑出）
+                    setTimeout(() => {
+                        folder.classList.add('put-away');
+                        
+                        // 5. 显示结束画面
+                        setTimeout(() => {
+                            const endBox = document.createElement('div');
+                            endBox.className = 'absolute inset-0 bg-black text-white flex flex-col items-center justify-center z-50 animate-fade-in';
+                            endBox.innerHTML = '<h1 class="text-3xl font-bold mb-4">第一章 · 完</h1><p class="text-gray-400">内容建设中，敬请期待</p>';
+                            document.body.appendChild(endBox);
+                        }, 1000);
+                    }, 1500);
+                }, 100);
+            }, 1000);
+        }
+
+        function showDialogue_c1(name, text, callback) {
+            const box = document.getElementById('dialogue-box-c1');
+            const nameEl = document.getElementById('speaker-c1');
+            const textEl = document.getElementById('text-content-c1');
+            const pBox = document.getElementById('portrait-box-c1');
+            const pImg = document.getElementById('portrait-img-c1');
+            
+            // [优化] 预获取 Audio 元素 (C1)
+            const audio = document.getElementById('type-sound');
+            if(audio) audio.volume = 0.3; // 设置一次音量即可
+
+            box.style.display = 'block';
+            nameEl.innerText = name;
+            textEl.innerText = "";
+            
+            let pSrc = "";
+            if (name.includes("苏柳承")) pSrc = "assets/su_young.png";
+            else if (name.includes("陈梧桐")) pSrc = "assets/chen.png";
+            else if (name.includes("林晚")) pSrc = "assets/linwan.png";
+
+            if (pSrc) {
+                pImg.src = pSrc;
+                pImg.onerror = function(){ this.style.display='none'; };
+                pBox.style.display = 'block';
+            } else {
+                pBox.style.display = 'none';
+            }
+            
+            if(name.includes("林晚")) nameEl.style.color = "#a83232";
+            else if(name.includes("苏柳承")) nameEl.style.color = "#aaa";
+            else nameEl.style.color = "#fff";
+
+            let i = 0;
+            const speed = 30;
+            let lastSoundTime = 0; // 节流控制
+            
+            function type() {
+                if (i < text.length) {
+                    const now = Date.now();
+                    // 1. 播放声音 (立即)
+                    // [修复]：同上，去除 SoundManager 调用，使用直接DOM播放
+                    if (now - lastSoundTime > 60) { 
+                        if (audio) {
+                            audio.currentTime = 0;
+                            audio.play().catch(e => {});
+                        }
+                        lastSoundTime = now;
+                    }
+
+                    // 2. 延迟 25ms 文字上屏，制造“声先于字”效果
+                    setTimeout(() => {
+                        if (i < text.length) {
+                            textEl.innerText += text.charAt(i);
+                            i++;
+                            setTimeout(type, speed);
+                        }
+                    }, 25);
+                } else {
+                    box.onclick = () => {
+                        box.onclick = null;
+                        if (callback) callback();
+                    };
+                }
+            }
+            type();
+        }
+    </script>
+</body>
+</html>
